@@ -16,4 +16,5 @@ herdr の環境(`HERDR_ENV=1`)があり、役割分担できる作業なら、�
 - 委譲先にキーボードはないので、承認プロンプトは固まる。cursor-agent は `--trust --force --approve-mcps`、codex は `-a never -s workspace-write`。
 - pane は幅 50 列、高さ 10 行を下回らない。下回るとタスクが入力欄に残ったまま送信されない。
 - cursor-agent は `--model` を `~/.cursor/cli-config.json` に書き戻す。起動の前後で `model` と `effort` を元に戻す。
-- 結果を読んだ pane は閉じる。返ってきた答えは主張なので、diff を読み、検証してから報告する。
+- マシンは十数の Agent で共有している。指示書には、並列数の上限（`vitest --maxWorkers=2` など）と、裏で起こしたものは `timeout` と `trap 'kill 0' EXIT` で自分で回収することを書く。負荷の再現も並列数で絞って行わせる。
+- 結果を読んだ pane は閉じる。返ってきた答えは主張なので、diff を読み、検証してから報告する。「止めた」「片付けた」も主張で、pane を閉じても孤児は残る。閉じる前に `ps -axo pid,ppid,pcpu,etime,command | awk '$2==1' | grep -F <worktree 名>` が空なのを確かめる。2026-11-04 には委譲先の負荷試験のループ 14 本が孤児として残り、load 60 で Nabla Factory が固まった。

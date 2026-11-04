@@ -99,3 +99,21 @@ that.
 When a screen gains a redirect, a `navigate()`, or a piece of view state, walk
 it: set some filters, open a record, go back, reload, expire the session. The
 user should land exactly where they were each time.
+
+## A load test cleans up after itself
+
+This machine runs a dozen agents at once, so a process an agent leaves
+spinning starves all of them and the apps the human is using. On 2026-11-04,
+14 `(while :; do :; done) &` loops from a flaky-test investigation outlived
+their script, pushed the load average to 60 on 10 cores, and froze Nabla
+Factory until it was force-quit.
+
+- Do not burn CPU with busy loops to reproduce load. Squeeze the thing under
+  test instead: `vitest --maxWorkers=1`, `--cpus` on a container, `nice`.
+- If a background process is truly needed, give it an end of its own
+  (`timeout 300 ...`) and reap the whole group on exit:
+  `trap 'kill 0' EXIT` at the top of the script.
+- `pkill -f` cannot find a subshell by its body (its argv is the script's),
+  and `$(jobs -p)` is empty under macOS's bash 3.2. Neither is a cleanup.
+- Before reporting the work done, check with `ps` that nothing it started is
+  still running.
