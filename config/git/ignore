@@ -18,3 +18,5 @@
 # that gets forgotten in the next one. A ledger worth keeping is moved out of
 # .loop/ and committed deliberately.
 .loop/
+
+**/.claude/.cc-writes/
