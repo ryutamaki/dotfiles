@@ -110,9 +110,10 @@ Factory until it was force-quit.
 
 - Do not burn CPU with busy loops to reproduce load. Squeeze the thing under
   test instead: `vitest --maxWorkers=1`, `--cpus` on a container, `nice`.
-- If a background process is truly needed, give it an end of its own
-  (`timeout 300 ...`) and reap the whole group on exit:
-  `trap 'kill 0' EXIT` at the top of the script.
+- If a background process is truly needed, give it an end of its own and
+  reap the whole group on exit: `trap 'kill 0' EXIT` at the top of the
+  script. macOS has no `timeout`; bound a wait with a counted loop
+  (`for i in $(seq 1 60); do ...; sleep 5; done`).
 - `pkill -f` cannot find a subshell by its body (its argv is the script's),
   and `$(jobs -p)` is empty under macOS's bash 3.2. Neither is a cleanup.
 - Before reporting the work done, check with `ps` that nothing it started is
