@@ -1,17 +1,40 @@
 ---
 name: delegate
-description: 別エージェントに pane で委譲する。HERDR_ENV=1 で役割分担できる作業(調査、洗い出し、実装、テスト修正、web 調査、設計への反論)が来たら、最初のファイルを開く前に使う。
+description: 別エージェントに pane で委譲する。HERDR_ENV=1 で役割分担できる作業(調査、洗い出し、実装、テスト修正、CI の見張り、web 調査、設計への反論)が来たら、最初のファイルを開く前に使う。
 ---
 
 # delegate
 
 herdr の環境(`HERDR_ENV=1`)があり、役割分担できる作業なら、抱え込まずに pane を起動して別エージェントに委譲する。pane の操作は `herdr` skill に従う。
 
-ローカルで使える AI を確認し(`command -v claude codex cursor-agent`、`cursor-agent --list-models`)、作業の難しさで選ぶ。品質と token 料金の両方を最適化する。量が多い機械的な作業は安いモデルか残量の多いプランへ、設計判断や自信のない答えは強いモデルへ。残量は `$TMPDIR/statusline-cache/quota-*.json`。
+## 委譲先は grok が既定
+
+Claude の token は週単位で尽きる、いちばん細い資源である。手を動かす作業は **cursor-agent の grok** に出すのを既定とし、Claude の残量が多い週でも変えない。
+
+| 作業 | 委譲先 |
+|---|---|
+| 実装、テスト修正、CI の見張りと失敗の修正 | grok（`grok-4.7-high`） |
+| 調査、洗い出し、grep で済む調べもの | grok（`grok-4.7-medium-fast`） |
+| 設計への反論、grok の答えへのセカンドオピニオン | codex か `grok-4.7-xhigh` |
+| 境界の判断（セキュリティ・データ・Product 間の契約）、spec を書く、diff の review、人との会話 | Claude（自分） |
+
+- 調べものも pane の grok に出す。Agent tool のサブエージェント（Explore など）は Claude の token を使うので、herdr があるときは使わない。
+- grok に 2 回やらせて通らなかったものだけ、Claude に上げる。
+- 選べるモデルは `cursor-agent --list-models` で確かめる。上の名前が消えていたら、同じ系統の新しいものを使う。
+
+## 週のペースを見る
+
+`$TMPDIR/statusline-cache/quota-claude-7d.json` の `usage.used`（%）と `usage.resets_at`（epoch 秒）を読み、週の経過率 `1 - (resets_at - now) / 604800` と比べる。使用率が経過率を上回っていたら、セカンドオピニオンも Claude に頼まず、Claude は spec と review と人との会話だけに使う。ファイルが無いか古いときは、上回っているものとして扱う。
+
+## CI は grok が見張る
+
+push したら、CI の完了を自分で待たない。grok の pane に「`gh run watch` で待ち、落ちたらログを読んで直して push し、green になるまで繰り返す。2 回直して落ちたら、原因の見立てを書いて止まる」と渡し、自分は次の作業に移る。戻ってきたら diff を読む。
 
 ## 事故から決まっていること
 
+- 依頼文には「delegate skill や別の pane に渡さず、自分で最後まで終わらせる」と書く。委譲先にもこの skill が見えるので、書かないと勝手に pane を増やし、同じ worktree で 2 体がぶつかる。
 - 委譲先を操作するのは自分の tab の pane だけ。他のセッションの pane を閉じると、その作業が消える。
+- 動いている cursor-agent に追加の依頼を送ったら、続けて `herdr pane send-keys <id> Enter` を送り、`agent_status` が `working` になったのを確かめる。入力欄に残ったまま止まることがある。
 - 閉じる前に画面が止まっていることを確かめる。`idle` / `done` は作業中でも出る。
 - 委譲先にキーボードはないので、承認プロンプトは固まる。cursor-agent は `--trust --force --approve-mcps`、codex は `-a never -s workspace-write`。
 - pane は幅 50 列、高さ 10 行を下回らない。下回るとタスクが入力欄に残ったまま送信されない。

@@ -92,6 +92,9 @@ QUOTA_RULE = "─"
 # that a genuinely abandoned number leaves rather than misleads.
 CLAUDE_CACHE = os.path.join(PR_CACHE_DIR, "quota-claude.json")
 CLAUDE_CACHE_TTL = 1800
+# The 7-day window on its own, for the delegate skill: it paces Claude against
+# the week, which the single nearest-the-limit row above cannot show.
+CLAUDE_WEEK_CACHE = os.path.join(PR_CACHE_DIR, "quota-claude-7d.json")
 
 CODEX_SESSIONS = os.path.expanduser("~/.codex/sessions")
 # codex writes its rate limits into every `token_count` event, so the answer is
@@ -749,9 +752,16 @@ def push_quota(data):
     if os.environ.get("HERDR_ENV") != "1":
         return
 
-    usage = claude_usage(data.get("rate_limits") or {})
+    rate_limits = data.get("rate_limits") or {}
+    usage = claude_usage(rate_limits)
     if usage:
         write_usage(CLAUDE_CACHE, usage, time.time())
+    week = rate_limits.get("seven_day") or {}
+    if week.get("used_percentage") is not None:
+        write_usage(CLAUDE_WEEK_CACHE, {
+            "used": week["used_percentage"],
+            "resets_at": week.get("resets_at"),
+        }, time.time())
 
     if not take_turn(QUOTA_STAMP, QUOTA_INTERVAL):
         return

@@ -16,7 +16,10 @@ When this chair is Claude, it is the scarce plan, so it keeps only what needs
 it: deciding what to build and where the boundaries are (security, data,
 contracts between pieces), writing the spec a delegate works from, reviewing
 the diff that comes back, and talking to the human. The typing goes to a
-delegate, even when it is a few files. Work here directly only when the change
+delegate, even when it is a few files, and the delegate is grok unless the
+`delegate` skill's table says otherwise -- from the first day of the week, not
+once the 7-day quota runs low. Waiting on CI is typing too: push, hand the
+watch to grok, and move on. Work here directly only when the change
 is a handful of lines, or when writing the spec would be longer than the change.
 
 ## Long-running processes go in a herdr pane
