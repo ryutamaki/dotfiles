@@ -225,7 +225,19 @@ else
     # Merging into a variable first means a syntax error in the live file costs
     # nothing: without it, the redirect below would truncate the file before jq
     # ever failed.
-    if claude_merged=$(jq -s '.[0] * .[1]' "$claude_settings" "$claude_base"); then
+    #
+    # One allow rule is appended rather than kept in the base: bin/start-grok,
+    # the only way Claude may launch a grok delegate under auto mode (auto mode
+    # blocks cursor-agent --force otherwise; claude/skills/delegate says why).
+    # It needs this checkout's absolute path, which the base cannot spell, and
+    # an array in the base would replace the allow entries claude wrote, since
+    # `*` merges objects but not arrays.
+    grok_rule="Bash($DOTFILES/bin/start-grok *)"
+    if claude_merged=$(jq -s --arg rule "$grok_rule" '
+        (.[0] * .[1])
+        | .permissions.allow = ((.permissions.allow // []) as $a
+            | if ($a | index($rule)) then $a else $a + [$rule] end)
+        ' "$claude_settings" "$claude_base"); then
         if [ "$claude_merged" = "$(cat "$claude_settings")" ]; then
             info "claude settings already match the base"
         else
