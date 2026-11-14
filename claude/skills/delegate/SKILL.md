@@ -22,6 +22,14 @@ Claude の token は週単位で尽きる、いちばん細い資源である。
 - grok に 2 回やらせて通らなかったものだけ、Claude に上げる。
 - 選べるモデルは `cursor-agent --list-models` で確かめる。上の名前が消えていたら、同じ系統の新しいものを使う。
 
+## grok の起動は start-grok で
+
+grok は `~/dotfiles/bin/start-grok <名前> <pane> [モデル]` で起動する（モデルの既定は `grok-4.7-high`。`grok-` で始まらないモデルは断る）。pane は先に `herdr pane split` か `herdr tab create` で作り、id を結果から取る。
+
+- 委譲先にキーボードが無いので `--force` で立てる必要があり、auto mode はその起動を止める。`~/.claude/settings.json` の許可リストはこのスクリプトだけを通すので、cursor-agent を直接 `--force` で起動しない（止められて、人に打ってもらうことになる）。
+- スクリプトは、cursor-agent が書き戻す `~/.cursor/cli-config.json` を起動の前に控えて終わりに戻し、立てた直後の `agent_pane_busy` を再試行する。
+- 起動したら `herdr agent prompt <pane> "<依頼>" --wait --until working` で渡す。
+
 ## 週のペースを見る
 
 `$TMPDIR/statusline-cache/quota-claude-7d.json` の `usage.used`（%）と `usage.resets_at`（epoch 秒）を読み、週の経過率 `1 - (resets_at - now) / 604800` と比べる。使用率が経過率を上回っていたら、セカンドオピニオンも Claude に頼まず、Claude は spec と review と人との会話だけに使う。ファイルが無いか古いときは、上回っているものとして扱う。
@@ -38,6 +46,6 @@ push したら、CI の完了を自分で待たない。grok の pane に「`gh 
 - 閉じる前に画面が止まっていることを確かめる。`idle` / `done` は作業中でも出る。
 - 委譲先にキーボードはないので、承認プロンプトは固まる。cursor-agent は `--trust --force --approve-mcps`、codex は `-a never -s workspace-write`。
 - pane は幅 50 列、高さ 10 行を下回らない。下回るとタスクが入力欄に残ったまま送信されない。
-- cursor-agent は `--model` を `~/.cursor/cli-config.json` に書き戻す。起動の前後で `model` と `effort` を元に戻す。
+- cursor-agent は `--model` を `~/.cursor/cli-config.json` に書き戻す。起動の前後で `model` と `effort` を元に戻す（start-grok がやる）。
 - マシンは十数の Agent で共有している。指示書には、並列数の上限（`vitest --maxWorkers=2` など）と、裏で起こしたものは `timeout` と `trap 'kill 0' EXIT` で自分で回収することを書く。負荷の再現も並列数で絞って行わせる。
 - 結果を読んだ pane は閉じる。返ってきた答えは主張なので、diff を読み、検証してから報告する。「止めた」「片付けた」も主張で、pane を閉じても孤児は残る。閉じる前に `ps -axo pid,ppid,pcpu,etime,command | awk '$2==1' | grep -F <worktree 名>` が空なのを確かめる。2026-11-04 には委譲先の負荷試験のループ 14 本が孤児として残り、load 60 で Nabla Factory が固まった。

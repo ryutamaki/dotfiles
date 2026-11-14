@@ -1,0 +1,55 @@
+#!/bin/sh
+# start-grok <name> <pane> [model]
+#
+# Start cursor-agent's grok in an existing herdr pane, ready for a prompt.
+# A delegate has no keyboard, so it runs with --trust --force --approve-mcps;
+# this script is the one sanctioned way to launch that, and Claude Code's
+# permission list allows exactly this path (see claude/skills/delegate).
+#
+# - model must be a grok model (default grok-4.7-high); anything else is refused
+#   so the allowed path cannot start some other agent unattended.
+# - cursor-agent writes --model back into ~/.cursor/cli-config.json; the file is
+#   restored on exit so the human's own default does not drift.
+# - a freshly split pane can answer agent_pane_busy for a moment; retried.
+set -u
+
+if [ $# -lt 2 ]; then
+  echo "usage: start-grok <name> <pane> [model]" >&2
+  exit 2
+fi
+name=$1
+pane=$2
+model=${3:-grok-4.7-high}
+
+case $model in
+  grok-*) ;;
+  *) echo "start-grok: refusing non-grok model: $model" >&2; exit 2 ;;
+esac
+case $name in
+  *[!A-Za-z0-9._-]*|'') echo "start-grok: name must be [A-Za-z0-9._-]+" >&2; exit 2 ;;
+esac
+
+cfg="$HOME/.cursor/cli-config.json"
+bak=""
+if [ -f "$cfg" ]; then
+  bak=$(mktemp)
+  cp "$cfg" "$bak"
+fi
+restore() { [ -n "$bak" ] && cp "$bak" "$cfg" && rm -f "$bak"; }
+trap restore EXIT
+
+i=0
+while :; do
+  out=$(herdr agent start "$name" --kind cursor --pane "$pane" --timeout 120000 \
+    -- --model "$model" --trust --force --approve-mcps 2>&1)
+  st=$?
+  case $out in
+    *agent_pane_busy*)
+      i=$((i + 1))
+      if [ $i -lt 30 ]; then sleep 1; continue; fi
+      ;;
+  esac
+  break
+done
+printf '%s\n' "$out"
+exit $st
