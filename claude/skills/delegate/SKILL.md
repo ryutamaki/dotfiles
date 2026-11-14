@@ -24,7 +24,7 @@ Claude の token は週単位で尽きる、いちばん細い資源である。
 
 ## grok の起動は start-grok で
 
-grok は `~/dotfiles/bin/start-grok <名前> <pane> [モデル]` で起動する（モデルの既定は `grok-4.7-high`。`grok-` で始まらないモデルは断る）。pane は先に `herdr pane split` か `herdr tab create` で作り、id を結果から取る。
+grok は `~/dotfiles/bin/start-grok <名前> <pane> [モデル]` で起動する（モデルの既定は `grok-4.7-high`。`grok-` で始まらないモデルは断る）。pane は自分の tab の横に `herdr pane split --current --direction right --cwd "<作業ディレクトリ>" --no-focus` で作り、id を `.result.pane.pane_id` から取る。新しい tab（`herdr tab create`）には出さない。人から委譲先の動きが見えなくなる（2026-11-14 に指摘）。幅が 50 列を割るなら `--direction down` で割る。
 
 - 委譲先にキーボードが無いので `--force` で立てる必要があり、auto mode はその起動を止める。`~/.claude/settings.json` の許可リストはこのスクリプトだけを通すので、cursor-agent を直接 `--force` で起動しない（止められて、人に打ってもらうことになる）。
 - スクリプトは、cursor-agent が書き戻す `~/.cursor/cli-config.json` を起動の前に控えて終わりに戻し、立てた直後の `agent_pane_busy` を再試行する。
