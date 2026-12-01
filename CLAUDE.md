@@ -105,6 +105,12 @@ a JSON snapshot on stdin, and the two payloads differ only in what they carry:
 segment is skipped when its key is missing, which is why one file serves both.
 Do not fork it per tool.
 
+cursor-agent became the grok binary in Grok Build 2.0 (2026-11-30), and with
+it the status line moved: grok reads `[ui.status_line]` in
+`~/.grok/config.toml`, not `statusLine` in `~/.cursor/cli-config.json`, and
+sends the effort as `effort.level`. The same script still serves it, and the
+reasoning is unchanged -- only the file the command is pasted into is new.
+
 `codex` has no command hook. Its status line is a fixed set of built-in items
 picked in `[tui] status_line` of `~/.codex/config.toml` (`/statusline` edits
 the same list). Keep that list pointing at the facts the script prints; an item
@@ -485,6 +491,14 @@ The wiring is two independent halves, and a working install needs both:
   CLI. Each is a `SessionStart` hook herdr writes and owns, so the sidebar can
   report `working` / `blocked` / `done` from the agent itself instead of
   guessing from the screen.
+
+cursor-agent is no longer its own program. Since Grok Build 2.0 (2026-11-30)
+`~/.local/bin/cursor-agent` and `~/.local/bin/grok` are both links to
+`~/.grok/bin/agent-host`, so to herdr a delegate is a `grok`, not a `cursor`:
+`bin/start-grok` passes `--kind grok`, and `setup.sh` installs the `grok`
+integration beside the other three. Measured before the switch, `--kind cursor`
+read the new screen as the old Cursor TUI and `agent prompt --wait` returned
+`done` 4 seconds into a 20-second command; with the grok hook it returned at 25.
 
 Both halves are conditional on `HERDR_ENV=1`, which herdr sets in every pane it
 owns. The skill checks it before touching anything, and the hooks exit quietly

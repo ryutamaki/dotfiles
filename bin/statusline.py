@@ -7,6 +7,12 @@ stdout. The two payloads are near enough that one script serves both:
 
     ~/.claude/settings.json      "statusLine": {"type": "command", ...}
     ~/.cursor/cli-config.json    "statusLine": {"type": "command", ...}
+    ~/.grok/config.toml          [ui.status_line] type = "command"
+
+Since Grok Build 2.0 (2026-11-30) cursor-agent is the grok binary and reads
+the third of those, not the second; the cursor line is kept for a machine
+still on the old channel. grok sends `effort.level` where cursor-agent sent
+`model.param_summary`.
 
 Only Claude Code reports `rate_limits`, and only cursor-agent reports
 `model.param_summary`; each segment is skipped when its key is absent, so
@@ -268,8 +274,8 @@ def agent_line(data):
     name = model.get("display_name") or "agent"
     parts = ["{}{}{}{}".format(ansi(BOLD), ansi(MAGENTA), name, ansi(RESET))]
 
-    # cursor-agent only: the reasoning effort and flags behind the model name.
-    summary = model.get("param_summary")
+    # cursor-agent / grok only: the reasoning effort behind the model name.
+    summary = model.get("param_summary") or (data.get("effort") or {}).get("level")
     if summary:
         parts.append("{}{}{}".format(ansi(DIM), summary, ansi(RESET)))
 

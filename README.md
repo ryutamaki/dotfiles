@@ -79,6 +79,15 @@ These cannot be automated:
       ```
 
       ```toml
+      # ~/.grok/config.toml -- cursor-agent since Grok Build 2.0 reads this,
+      # not cli-config.json. Same command; a ~/ prefix would also expand here.
+      [ui.status_line]
+      type = "command"
+      command = "/usr/bin/python3 /Users/YOU/dotfiles/bin/statusline.py"
+      padding = 1
+      ```
+
+      ```toml
       # ~/.codex/config.toml -- codex has no command hook, so it gets the
       # nearest built-in items instead. `/statusline` edits the same list.
       # No five-hour-limit: that window does not exist on this plan, and the
@@ -231,7 +240,7 @@ Machine-local files are never committed: `~/.zshenv.local`,
 - **Flutter** — its SDK is a git clone at `~/Development/flutter`, which is how
   Flutter expects to be managed
 - **The AI CLIs' config files** — `~/.claude/settings.json`,
-  `~/.cursor/cli-config.json` and `~/.codex/config.toml` each get rewritten by
+  `~/.cursor/cli-config.json`, `~/.grok/config.toml` and `~/.codex/config.toml` each get rewritten by
   their own tool and each holds credentials or per-directory trust levels.
   Only `bin/statusline.py` is tracked; wiring it in is a manual step above.
   `claude/settings.base.json` is the one exception, and it is a merge rather
@@ -239,6 +248,6 @@ Machine-local files are never committed: `~/.zshenv.local`,
   than machine state, and `setup.sh` merges them into `~/.claude/settings.json`
   without touching any other key
 - **The herdr agent-state hooks** — `~/.claude/settings.json`,
-  `~/.codex/hooks.json` and `~/.cursor/hooks.json`. herdr writes and owns those
+  `~/.codex/hooks.json`, `~/.cursor/hooks.json` and `~/.grok/hooks/herdr.json`. herdr writes and owns those
   scripts; `setup.sh` calls `herdr integration install` rather than tracking a
   copy that would go stale on the next herdr release

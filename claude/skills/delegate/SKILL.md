@@ -29,6 +29,7 @@ grok は `~/dotfiles/bin/start-grok <名前> <pane> [モデル]` で起動する
 - 委譲先にキーボードが無いので `--force` で立てる必要があり、auto mode はその起動を止める。`~/.claude/settings.json` の許可リストはこのスクリプトだけを通すので、cursor-agent を直接 `--force` で起動しない（止められて、人に打ってもらうことになる）。
 - スクリプトは、cursor-agent が書き戻す `~/.cursor/cli-config.json` を起動の前に控えて終わりに戻し、立てた直後の `agent_pane_busy` を再試行する。
 - 起動したら `herdr agent prompt <pane> "<依頼>" --wait --until working` で渡す。
+- herdr には `--kind grok` で登録する（start-grok がやる）。2026-11-30 の Grok Build 2.0 から `cursor-agent` は `grok` と同じバイナリで、`--kind cursor` だと herdr が画面を旧 Cursor として読み、作業中でも `done` を返す。完了の監視が壊れたら、まず `herdr integration status` の `grok:` が `current` かを見る。
 
 ## 週のペースを見る
 

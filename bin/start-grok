@@ -1,7 +1,7 @@
 #!/bin/sh
 # start-grok <name> <pane> [model]
 #
-# Start cursor-agent's grok in an existing herdr pane, ready for a prompt.
+# Start grok in an existing herdr pane, ready for a prompt.
 # A delegate has no keyboard, so it runs with --trust --force --approve-mcps;
 # this script is the one sanctioned way to launch that, and Claude Code's
 # permission list allows exactly this path (see claude/skills/delegate).
@@ -11,6 +11,10 @@
 # - cursor-agent writes --model back into ~/.cursor/cli-config.json; the file is
 #   restored on exit so the human's own default does not drift.
 # - a freshly split pane can answer agent_pane_busy for a moment; retried.
+# - --kind grok, not cursor. Since Grok Build 2.0 (2026-11-30) cursor-agent is
+#   a symlink to the same binary as grok, and herdr's cursor kind reads its
+#   screen as the old Cursor TUI: `agent prompt --wait` returned done 4s into a
+#   20s command. The grok kind gets state from the grok integration's hook.
 set -u
 
 if [ $# -lt 2 ]; then
@@ -40,7 +44,7 @@ trap restore EXIT
 
 i=0
 while :; do
-  out=$(herdr agent start "$name" --kind cursor --pane "$pane" --timeout 120000 \
+  out=$(herdr agent start "$name" --kind grok --pane "$pane" --timeout 120000 \
     -- --model "$model" --trust --force --approve-mcps 2>&1)
   st=$?
   case $out in

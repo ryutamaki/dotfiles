@@ -306,7 +306,7 @@ fi
 #
 #  Each is a SessionStart hook herdr writes and owns, registered in a file this
 #  repository deliberately does not track: ~/.claude/settings.json,
-#  ~/.codex/hooks.json, ~/.cursor/hooks.json.
+#  ~/.codex/hooks.json, ~/.cursor/hooks.json, ~/.grok/hooks/herdr.json.
 #
 #  Installing is skipped when `status` already says `current`, and that guard is
 #  load-bearing rather than a speed-up. codex will not run a hook it has not
@@ -322,7 +322,7 @@ if command -v herdr > /dev/null; then
     # into a miss -- so a current integration reinstalls itself, which is the one
     # thing this guard exists to prevent.
     herdr_integrations=$(herdr integration status)
-    for target in claude codex cursor; do
+    for target in claude codex cursor grok; do
         if grep -q "^$target: current" <<< "$herdr_integrations"; then
             info "herdr integration already current: $target"
         else
