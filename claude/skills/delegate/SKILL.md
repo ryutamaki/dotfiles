@@ -26,7 +26,8 @@ Claude の token は週単位で尽きる、いちばん細い資源である。
 
 grok は `~/dotfiles/bin/start-grok <名前> <pane> [モデル]` で起動する（モデルの既定は `grok-4.7-high`。`grok-` で始まらないモデルは断る）。pane は自分の tab の横に `herdr pane split --current --direction right --cwd "<作業ディレクトリ>" --no-focus` で作り、id を `.result.pane.pane_id` から取る。新しい tab（`herdr tab create`）には出さない。人から委譲先の動きが見えなくなる（2026-11-14 に指摘）。幅が 50 列を割るなら `--direction down` で割る。
 
-- 委譲先にキーボードが無いので `--force` で立てる必要があり、auto mode はその起動を止める。`~/.claude/settings.json` の許可リストはこのスクリプトだけを通すので、cursor-agent を直接 `--force` で起動しない（止められて、人に打ってもらうことになる）。
+- 委譲先にキーボードが無いので、確認を人に返さない権限で立てる必要があり、auto mode はその起動を止める。`~/.claude/settings.json` の許可リストはこのスクリプトだけを通すので、grok / cursor-agent を直接起動しない（止められて、人に打ってもらうことになる）。
+- start-grok は `--permission-mode auto`（Claude と同じ auto mode）で立てる。grok 2.0.21（2026-12-13 に自動更新）から、`--force` の always-approve は「許可ルールが当たるかもしれない」コマンド（パイプ付きの `aws`、`git -C` など）を人の承認待ちで止めるようになった。
 - スクリプトは、cursor-agent が書き戻す `~/.cursor/cli-config.json` を起動の前に控えて終わりに戻し、立てた直後の `agent_pane_busy` を再試行する。
 - 起動したら `herdr agent prompt <pane> "<依頼>" --wait --until working` で渡す。
 - herdr には `--kind grok` で登録する（start-grok がやる）。2026-11-30 の Grok Build 2.0 から `cursor-agent` は `grok` と同じバイナリで、`--kind cursor` だと herdr が画面を旧 Cursor として読み、作業中でも `done` を返す。完了の監視が壊れたら、まず `herdr integration status` の `grok:` が `current` かを見る。
@@ -45,7 +46,7 @@ push したら、CI の完了を自分で待たない。grok の pane に「`gh 
 - 委譲先を操作するのは自分の tab の pane だけ。他のセッションの pane を閉じると、その作業が消える。
 - 動いている cursor-agent に追加の依頼を送ったら、続けて `herdr pane send-keys <id> Enter` を送り、`agent_status` が `working` になったのを確かめる。入力欄に残ったまま止まることがある。
 - 閉じる前に画面が止まっていることを確かめる。`idle` / `done` は作業中でも出る。
-- 委譲先にキーボードはないので、承認プロンプトは固まる。cursor-agent は `--trust --force --approve-mcps`、codex は `-a never -s workspace-write`。
+- 委譲先にキーボードはないので、承認プロンプトは固まる。grok は `--trust --permission-mode auto --approve-mcps`、codex は `-a never -s workspace-write`。
 - pane は幅 50 列、高さ 10 行を下回らない。下回るとタスクが入力欄に残ったまま送信されない。
 - cursor-agent は `--model` を `~/.cursor/cli-config.json` に書き戻す。起動の前後で `model` と `effort` を元に戻す（start-grok がやる）。
 - マシンは十数の Agent で共有している。指示書には、並列数の上限（`vitest --maxWorkers=2` など）と、裏で起こしたものは `timeout` と `trap 'kill 0' EXIT` で自分で回収することを書く。負荷の再現も並列数で絞って行わせる。

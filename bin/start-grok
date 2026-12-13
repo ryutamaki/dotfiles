@@ -2,7 +2,9 @@
 # start-grok <name> <pane> [model]
 #
 # Start grok in an existing herdr pane, ready for a prompt.
-# A delegate has no keyboard, so it runs with --trust --force --approve-mcps;
+# A delegate has no keyboard, so it runs with --trust --permission-mode auto
+# --approve-mcps (the same auto mode Claude runs in; since grok 2.0.21 --force
+# left commands a permission rule "may apply" to waiting for a human);
 # this script is the one sanctioned way to launch that, and Claude Code's
 # permission list allows exactly this path (see claude/skills/delegate).
 #
@@ -45,7 +47,7 @@ trap restore EXIT
 i=0
 while :; do
   out=$(herdr agent start "$name" --kind grok --pane "$pane" --timeout 120000 \
-    -- --model "$model" --trust --force --approve-mcps 2>&1)
+    -- --model "$model" --trust --permission-mode auto --approve-mcps 2>&1)
   st=$?
   case $out in
     *agent_pane_busy*)
